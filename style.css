@@ -1,4 +1,31 @@
-/* ─── Tema Chiaro (attivo di default tramite data-theme="light") ─── */
+/* ─── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #0a0a0f;
+  --bg2:        #111118;
+  --bg3:        #1a1a24;
+  --border:     #2a2a3a;
+  --border2:    #3a3a50;
+  --accent:     #ff6a00;
+  --accent2:    #ff9a40;
+  --accent-dim: rgba(255,106,0,0.12);
+  --green:      #00e5a0;
+  --green-dim:  rgba(0,229,160,0.1);
+  --red:        #ff4060;
+  --red-dim:    rgba(255,64,96,0.1);
+  --blue:       #4090ff;
+  --text:       #e8e8f0;
+  --text2:      #9090a8;
+  --text3:      #505068;
+  --font-mono:  'JetBrains Mono', monospace;
+  --font-ui:    'Syne', sans-serif;
+  --radius:     8px;
+  --radius-lg:  14px;
+  --shadow:     0 4px 24px rgba(0,0,0,0.5);
+}
+
+/* ─── Tema Chiaro (DEVE stare sotto :root per sovrascriverlo) ─── */
 [data-theme="light"] {
   --bg: #f4f6f9;
   --bg2: #ffffff;
@@ -26,33 +53,6 @@
   color: #ffffff;
 }
 
-
-/* ─── Reset & Base ─────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --bg:         #0a0a0f;
-  --bg2:        #111118;
-  --bg3:        #1a1a24;
-  --border:     #2a2a3a;
-  --border2:    #3a3a50;
-  --accent:     #ff6a00;
-  --accent2:    #ff9a40;
-  --accent-dim: rgba(255,106,0,0.12);
-  --green:      #00e5a0;
-  --green-dim:  rgba(0,229,160,0.1);
-  --red:        #ff4060;
-  --red-dim:    rgba(255,64,96,0.1);
-  --blue:       #4090ff;
-  --text:       #e8e8f0;
-  --text2:      #9090a8;
-  --text3:      #505068;
-  --font-mono:  'JetBrains Mono', monospace;
-  --font-ui:    'Syne', sans-serif;
-  --radius:     8px;
-  --radius-lg:  14px;
-  --shadow:     0 4px 24px rgba(0,0,0,0.5);
-}
 
 html { font-size: 14px; }
 
