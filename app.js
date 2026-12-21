@@ -477,3 +477,23 @@ function formatBytes(bytes) {
 function escapeHTML(str) {
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+const themeToggle = document.getElementById('themeToggle');
+
+// Se in passato l'utente aveva scelto 'dark', riattivalo
+if (localStorage.getItem('theme') === 'dark') {
+  document.documentElement.removeAttribute('data-theme');
+  themeToggle.checked = true;
+}
+
+// Al click sulla checkbox alterna tra Dark (spuntato) e Light (non spuntato)
+themeToggle.addEventListener('change', () => {
+  if (themeToggle.checked) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.setItem('theme', 'light');
+  }
+});
+
