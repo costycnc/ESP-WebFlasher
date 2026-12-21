@@ -510,42 +510,13 @@ themeToggle.addEventListener('change', () => {
   ramBtn.disabled = true;
   actionArea.appendChild(ramBtn);
 
-  // Si attiva subito appena la scheda è connessa (osservando il pulsante Erase Only)
-  const eraseBtn = document.querySelector('.btn-erase');
+  // Osserva eraseBtn per attivare/disattivare il pulsante RAM alla connessione
   if (eraseBtn) {
     ramBtn.disabled = eraseBtn.disabled;
     const observer = new MutationObserver(() => {
       ramBtn.disabled = eraseBtn.disabled;
     });
     observer.observe(eraseBtn, { attributes: true, attributeFilter: ['disabled'] });
-  }
-
-  function slipEncode(bytes) {
-    const out = [0xC0];
-    for (const b of bytes) {
-      if (b === 0xC0) out.push(0xDB, 0xDC);
-      else if (b === 0xDB) out.push(0xDB, 0xDD);
-      else out.push(b);
-    }
-    out.push(0xC0);
-    return new Uint8Array(out);
-  }
-
-  function makePacket(cmd, payload = new Uint8Array(0), checksum = 0) {
-    const buf = new ArrayBuffer(8 + payload.length);
-    const view = new DataView(buf);
-    view.setUint8(0, 0x00);
-    view.setUint8(1, cmd);
-    view.setUint16(2, payload.length, true);
-    view.setUint32(4, checksum, true);
-    new Uint8Array(buf, 8).set(payload);
-    return slipEncode(new Uint8Array(buf));
-  }
-
-  function calcChecksum(data) {
-    let cs = 0xEF;
-    for (const b of data) cs ^= b;
-    return cs >>> 0;
   }
 
   function u32Array(arr) {
@@ -555,18 +526,9 @@ themeToggle.addEventListener('change', () => {
     return new Uint8Array(buf);
   }
 
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-
   ramBtn.addEventListener('click', async () => {
-    // Trova la porta seriale aperta anche se incapsulata in moduli/classi
-    let activePort = window.port || (typeof port !== 'undefined' ? port : null);
-    if (!activePort && navigator.serial) {
-      const ports = await navigator.serial.getPorts();
-      activePort = ports.find(p => p.writable);
-    }
-
-    if (!activePort || !activePort.writable) {
-      alert('Collega prima la scheda con "Connect Serial Port"!');
+    if (!esp || !esp.connected) {
+      log('Collega prima la scheda con "Connect Serial Port"!', 'error');
       return;
     }
 
@@ -602,37 +564,38 @@ themeToggle.addEventListener('change', () => {
 
     const IRAM_BASE = 0x40100000;
     const ENTRY_POINT = 0x4010001C;
-    const writer = activePort.writable.getWriter();
+    ramBtn.disabled = true;
 
     try {
-      // 1. MEM_BEGIN (0x05)
-      await writer.write(makePacket(0x05, u32Array([ASM_RAM.length, 1, ASM_RAM.length, IRAM_BASE])));
-      await sleep(50);
+      log(`Sending ${ASM_RAM.length} bytes of Xtensa ASM to IRAM (0x40100000)...`, 'info');
 
-      // 2. MEM_DATA (0x07)
+      // 1. CMD_MEM_BEGIN (0x05) tramite esptool.js
+      await esp._sendCommand(CMD_MEM_BEGIN, u32Array([
+        ASM_RAM.length, // total size
+        1,              // num blocks
+        ASM_RAM.length, // block size
+        IRAM_BASE       // destination address (0x40100000)
+      ]));
+      log('MEM_BEGIN OK', 'info');
+
+      // 2. CMD_MEM_DATA (0x07) con checksum calcolato da esptool.js
       const dataHeader = u32Array([ASM_RAM.length, 0, 0, 0]);
       const payload = new Uint8Array(dataHeader.length + ASM_RAM.length);
       payload.set(dataHeader, 0);
       payload.set(ASM_RAM, dataHeader.length);
-      await writer.write(makePacket(0x07, payload, calcChecksum(ASM_RAM)));
-      await sleep(50);
 
-      // 3. MEM_END (0x06) -> Flag 0 = esegui subito da ENTRY_POINT!
-      await writer.write(makePacket(0x06, u32Array([0, ENTRY_POINT])));
+      const cs = esp._checksum(ASM_RAM);
+      await esp._sendCommand(CMD_MEM_DATA, payload, 3000, cs);
+      log('MEM_DATA OK (76 bytes written)', 'info');
 
-      if (typeof log === 'function') {
-        log('⚡ Codice Assembly inviato in RAM (0x40100000) ed eseguito!', 'success');
-      } else {
-        alert('Codice Assembly inviato in RAM ed eseguito!');
-      }
+      // 3. CMD_MEM_END (0x06) -> Flag 0 (esegui) + Entry Point 0x4010001C
+      await esp._sendCommand(CMD_MEM_END, u32Array([0, ENTRY_POINT]));
+      log('⚡ MEM_END OK — CPU jumped to 0x4010001C! LED ON!', 'success');
+
     } catch (err) {
-      console.error(err);
-      alert('Errore invio RAM: ' + err.message);
+      log('RAM ASM error: ' + err.message, 'error');
     } finally {
-      writer.releaseLock();
+      ramBtn.disabled = false;
     }
   });
 })();
-
-
-
