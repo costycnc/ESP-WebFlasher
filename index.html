@@ -446,7 +446,12 @@
         { addr: '0x4010003C', hex: '21 F4 FF 41', asm: 'l32r a2, OUT_SET / l32r a4...', desc: 'Load GPIO_OUT_W1TS address to pull GPIO14 HIGH' },
         { addr: '0x40100040', hex: 'F6 FF 49 02', asm: '...0x4000 / s32i.n a4, a2, 0', desc: 'Turn ON onboard LED on GPIO14 (Active-High)' },
         { addr: '0x40100044', hex: '06 FF FF 00', asm: 'j 0x40100044 / nop', desc: 'Infinite loop to keep the CPU halted and LEDs ON' },
-        { addr: '0x40100048', hex: '00 00 00 00', asm: '.word 0x00000000', desc: '4-byte alignment padding (76 bytes total = 19 words)' }
+        { addr: '0x40100048', hex: '00 00 00 00', asm: '.word 0x00000000 // DO NOT REMOVE!', 
+          desc: 'CRITICAL PADDING (76 bytes total): Tested in practice — without this extra 4-byte word (at 72 bytes), the ROM bootloader throws Timeout on CMD 0x07 (MEM_DATA) and the CPU prefetch pipeline crashes!' 
+        }
+        // NOTE ON PADDING (76 bytes): Even though 72 bytes is divisible by 4, real hardware tests
+        // proved that the ESP8266 ROM bootloader hangs/times out on CMD 0x07 (MEM_DATA) without
+        // this extra 4-byte zero word (0x40100048), which also keeps the Xtensa instruction prefetch clean.
       ]
     },
     blink: {
