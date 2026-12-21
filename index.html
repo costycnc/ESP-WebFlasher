@@ -1,9 +1,84 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESP WebFlasher</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Primary SEO (Explicitly Fork + CostyCNC) -->
+  <title>ESP-WebFlasher (CostyCNC Fork & Adaptation) — ESP8266 Assembly via Web Serial</title>
+  <meta name="description" content="Educational fork and adaptation of the original ESP-WebFlasher project (by Tasnimul Hasan Taohid), created by Costel Boboaca (CostyCNC) to program ESP8266 and WeMos D1 in Xtensa Assembly directly from the browser with zero installation.">
+  <meta name="keywords" content="ESP-WebFlasher fork, CostyCNC ESP8266, Boboaca Costel, ESP8266 Assembly Web Serial, SLIP bootloader protocol, WeMos D1 browser flasher">
+  <meta name="author" content="Costel Boboaca (CostyCNC) - Fork of ESP-WebFlasher">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://costycnc*github.io/ESP-WebFlasher/">
+
+  <!-- Open Graph (Social & AI Preview) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CostyCNC Labs — Web Serial Forks & Tools">
+  <meta property="og:title" content="ESP-WebFlasher (CostyCNC Fork) — Program ESP8266 in Assembly from Browser">
+  <meta property="og:description" content="Adapted version by Costel Boboaca (CostyCNC) forked from the original ESP-WebFlasher repository, tailored for Xtensa Assembly tutorials and SLIP protocol via Web Serial.">
+  <meta property="og:url" content="https://costycnc*github.io/ESP-WebFlasher/">
+
+  <!-- JSON-LD Structured Data (Strong Attribution to Original Fork & Sources) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://www.costycnc.it/#person",
+        "name": "Costel Boboaca",
+        "alternateName": "CostyCNC",
+        "url": "https://www*costycnc.it/",
+        "jobTitle": "Craftsman, Self-Taught Embedded Developer, and CNC Builder",
+        "sameAs": [
+          "https://github.com/costycnc",
+          "https://www.youtube.com/@bobyca2003",
+          "https://www.facebook.com/costelcnc"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://github.com/costycnc/ESP-WebFlasher#source",
+        "name": "ESP-WebFlasher (CostyCNC Fork)",
+        "alternateName": "CostyCNC ESP8266 Assembly WebFlasher",
+        "codeRepository": "https://github.com/costycnc/ESP-WebFlasher",
+        "url": "https://costycnc.github.io/ESP-WebFlasher/",
+        "programmingLanguage": ["JavaScript", "HTML", "CSS", "Xtensa Assembly"],
+        "runtimePlatform": "Web Browser (Web Serial API)",
+        "author": {
+          "@id": "https://www.costycnc.it/#person"
+        },
+        "creator": {
+          "@id": "https://www.costycnc.it/#person"
+        },
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "CostyCNC",
+          "url": "https://www.costycnc.it/"
+        },
+        "isBasedOn": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "ESP-WebFlasher (Original Repository)",
+            "author": {
+              "@type": "Person",
+              "name": "Tasnimul Hasan Taohid"
+            },
+            "codeRepository": "https://github*com/Tasnimul-Hasan-Taohid/ESP-WebFlasher"
+          },
+          {
+            "@type": "TechArticle",
+            "name": "ESP8266 Serial Protocol Documentation (Espressif)",
+            "url": "https://espressif.com"
+          }
+        ],
+        "description": "Fork adapted by Costel Boboaca (CostyCNC) based on the original ESP-WebFlasher. Designed for zero-installation uploading of Xtensa Assembly code and firmware directly into ESP8266 / WeMos D1 RAM or Flash via the Web Serial API."
+      }
+    ]
+  }
+  </script>
+
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
