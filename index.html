@@ -360,144 +360,230 @@
   <script src="esptool.js"></script>
   <script src="app.js"></script>
 
-<!-- ─── INTERACTIVE XTENSIA ASSEMBLY & RAM PROTOCOL TUTORIAL (CostyCNC) ─── -->
+<!-- ─── MULTI-CHIP ASSEMBLY & RAM TUTORIAL (CostyCNC) ─── -->
 <section class="panel" id="asmTutorialSection" style="max-width: 1100px; margin: 2rem auto; padding: 1.5rem;">
   <div class="panel-header">
     <span class="step-badge">LAB</span>
-    <h2>ESP8266 / WeMos D1 Tutorial: Xtensa Machine Code in RAM (0x40100000)</h2>
+    <h2>Multi-Chip ESP Assembly Tutorial: Direct IRAM Execution</h2>
   </div>
 
-  <p style="color: var(--text2); margin-bottom: 0.8rem;">
-    Instead of writing to external Flash memory, the ESP8266 ROM bootloader lets you upload raw machine instructions directly into fast internal RAM (<strong>IRAM at <code>0x40100000</code></strong>) using SLIP commands <code>0x05</code> (MEM_BEGIN), <code>0x07</code> (MEM_DATA), and <code>0x06</code> (MEM_END).
+  <p style="color: var(--text2); margin-bottom: 1rem;">
+    Select a chip and program below to load its machine code into internal RAM via SLIP (<code>MEM_BEGIN</code>, <code>MEM_DATA</code>, <code>MEM_END</code>).
+    Examples marked <strong>[TESTED]</strong> are verified on real hardware; <strong>[UNTESTED]</strong> are experimental reference builds.
   </p>
 
-  <!-- Beginner Note on Infinite Loop & Bootloader Re-entry -->
-  <div style="background: var(--bg3); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 4px; margin-bottom: 1.2rem; font-size: 0.88rem; color: var(--text2);">
-    <strong>How it works (Beginner Note):</strong> Once the CPU jumps to our Assembly code, it enters an infinite loop (<code>j loop</code>) and feeds the Watchdog Timer so the LED stays ON forever without resetting. Because the CPU has left the ROM bootloader, clicking <em>Upload Bytes to RAM</em> again automatically toggles DTR/RTS to reboot the chip back into Bootloader Mode before uploading the next example.
+  <!-- Gruppo 1: ESP8266 -->
+  <div style="margin-bottom: 0.8rem;">
+    <strong style="color: var(--green); font-size: 0.85rem;">● ESP8266 / WeMos D1 (Xtensa LX106 — IRAM 0x40100000) [TESTED]:</strong><br>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_on')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP8266: LED ON (84B)</button>
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_blink')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP8266: LED BLINK (100B)</button>
+    </div>
   </div>
 
-  <!-- Example Selectors & Direct Execution Button -->
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1.2rem;">
-    <button type="button" class="btn btn-connect" id="btnLoadLedOn" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">
-      1. Load Example: LED ON Forever + Watchdog (84 bytes)
-    </button>
-    <button type="button" class="btn btn-connect" id="btnLoadLedBlink" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">
-      2. Load Example: LED BLINK + Watchdog (100 bytes)
-    </button>
+  <!-- Gruppo 2: ESP32 Classic -->
+  <div style="margin-bottom: 0.8rem;">
+    <strong style="color: var(--accent); font-size: 0.85rem;">● ESP32 Classic DevKit (Xtensa LX6 — IRAM 0x40080000 — GPIO2) [UNTESTED]:</strong><br>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp32_on')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP32: LED ON [UNTESTED]</button>
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp32_blink')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP32: LED BLINK [UNTESTED]</button>
+    </div>
+  </div>
+
+  <!-- Gruppo 3: ESP32-C3 RISC-V -->
+  <div style="margin-bottom: 0.8rem;">
+    <strong style="color: var(--blue); font-size: 0.85rem;">● ESP32-C3 Super Mini (RISC-V 32-bit — IRAM 0x40380000 — GPIO8) [UNTESTED]:</strong><br>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp32c3_on')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP32-C3 RISC-V: LED ON [UNTESTED]</button>
+    </div>
+  </div>
+
+  <!-- Gruppo 4: ESP32-S3 -->
+  <div style="margin-bottom: 1.2rem;">
+    <strong style="color: var(--blue); font-size: 0.85rem;">● ESP32-S3 DevKit (Xtensa LX7 — IRAM 0x40378000 — GPIO2) [UNTESTED]:</strong><br>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp32s3_on')" style="background: var(--bg3); color: var(--text); border: 1px solid var(--border2);">ESP32-S3: LED ON [UNTESTED]</button>
+    </div>
+  </div>
+
+  <!-- Info Target Corrente + Bottone Invio -->
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 1rem; padding: 10px; background: var(--bg3); border-radius: 6px;">
+    <span id="asmTargetBadge" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); font-weight: bold;">
+      Target: ESP8266 | IRAM: 0x40100000 | Entry: 0x40100020 [TESTED]
+    </span>
     <button type="button" class="btn btn-flash" id="btnRunCustomRam" disabled>
-      ⚡ Upload Bytes to RAM &amp; Run (0x40100000)
+      ⚡ Upload Bytes to IRAM &amp; Execute
     </button>
   </div>
 
-  <!-- 4-Byte (32-bit Word) Interactive Table -->
+  <!-- Tabella a 4 Byte -->
   <div style="overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius);">
     <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.85rem;">
       <thead>
         <tr style="background: var(--bg3); text-align: left; border-bottom: 1px solid var(--border);">
-          <th style="padding: 10px;">RAM Address</th>
+          <th style="padding: 10px;">IRAM Addr</th>
           <th style="padding: 10px;">4 Bytes (Hex)</th>
-          <th style="padding: 10px;">Xtensa LX106 Assembly</th>
-          <th style="padding: 10px;">Beginner Explanation</th>
+          <th style="padding: 10px;">Machine Instruction</th>
+          <th style="padding: 10px;">Description</th>
         </tr>
       </thead>
-      <tbody id="asmTableBody">
-        <!-- Dynamically populated by the script below -->
-      </tbody>
+      <tbody id="asmTableBody"></tbody>
     </table>
   </div>
-
-  <p style="color: var(--text3); font-size: 0.8rem; margin-top: 0.8rem;">
-    Note: Xtensa instructions are 2 bytes (narrow <code>.n</code>) or 3 bytes long, packed into <strong>4-byte aligned rows (32-bit Little-Endian)</strong> as required by the ROM bootloader. Edit any hex byte above and click "Upload Bytes to RAM &amp; Run" to experiment live!
-  </p>
 </section>
 
-<script>
-  // ─── Interactive 4-Byte Column Tutorial Script (CostyCNC Fork) ───
-  const asmTableBody  = document.getElementById('asmTableBody');
-  const btnLoadLedOn  = document.getElementById('btnLoadLedOn');
-  const btnLoadBlink  = document.getElementById('btnLoadLedBlink');
-  const btnRunRam     = document.getElementById('btnRunCustomRam');
+  <script>
+  const asmTableBody   = document.getElementById('asmTableBody');
+  const asmTargetBadge = document.getElementById('asmTargetBadge');
+  const btnRunRam      = document.getElementById('btnRunCustomRam');
 
-  // Enable the RAM Run button as soon as the board is connected
   if (typeof eraseBtn !== 'undefined' && eraseBtn) {
     btnRunRam.disabled = eraseBtn.disabled;
-    const ramBtnObserver = new MutationObserver(() => {
-      btnRunRam.disabled = eraseBtn.disabled;
-    });
-    ramBtnObserver.observe(eraseBtn, { attributes: true, attributeFilter: ['disabled'] });
+    new MutationObserver(() => { btnRunRam.disabled = eraseBtn.disabled; })
+      .observe(eraseBtn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // NOTE ON PADDING & ALIGNMENT:
-  // 1) All data constants (.word) are placed at the start (Literal Pool) aligned to 4 bytes.
-  // 2) Real hardware tests proved that the ESP8266 ROM bootloader hangs on CMD 0x07 (MEM_DATA)
-  //    if the payload ends right on a jump instruction without trailing zero padding.
-  const ASM_EXAMPLES = {
-    ledon: {
+  const MULTI_ASM_PRESETS = {
+    esp8266_on: {
+      label: 'ESP8266 | IRAM: 0x40100000 | Entry: 0x40100020 [TESTED]',
+      iramBase: 0x40100000,
       entryPoint: 0x40100020,
       rows: [
-        { addr: '0x40100000', hex: '38 08 00 60', asm: '.word 0x60000838', desc: 'Data 1: GPIO2 IOMUX register address (Little-Endian)' },
-        { addr: '0x40100004', hex: '0C 08 00 60', asm: '.word 0x6000080C', desc: 'Data 2: GPIO14 IOMUX register address (WeMos D1 R1)' },
-        { addr: '0x40100008', hex: '10 03 00 60', asm: '.word 0x60000310', desc: 'Data 3: GPIO_ENABLE_W1TS register (enables pin output)' },
-        { addr: '0x4010000C', hex: '08 03 00 60', asm: '.word 0x60000308', desc: 'Data 4: GPIO_OUT_W1TC register (sets pin to 0V = ON for GPIO2)' },
-        { addr: '0x40100010', hex: '04 03 00 60', asm: '.word 0x60000304', desc: 'Data 5: GPIO_OUT_W1TS register (sets pin to 3.3V = ON for GPIO14)' },
-        { addr: '0x40100014', hex: '14 09 00 60', asm: '.word 0x60000914', desc: 'Data 6: WDT_FEED register (feeds hardware Watchdog so it never resets)' },
-        { addr: '0x40100018', hex: '04 40 00 00', asm: '.word 0x00004004', desc: 'Data 7: Bitmask for bit 2 (GPIO2) + bit 14 (GPIO14)' },
-        { addr: '0x4010001C', hex: '00 40 00 00', asm: '.word 0x00004000', desc: 'Data 8: Bitmask for bit 14 only (GPIO14)' },
-        { addr: '0x40100020', hex: '21 F7 FF 32', asm: 'l32r a2, [0x40100000] | movi...', desc: 'Entry Point: Load GPIO2 IOMUX address into register a2' },
-        { addr: '0x40100024', hex: '00 00 39 02', asm: '...a3, 0 | s32i.n a3, a2, 0', desc: 'Set GPIO2 as standard digital GPIO (Function 0)' },
-        { addr: '0x40100028', hex: '21 F6 FF 32', asm: 'l32r a2, [0x40100004] | movi...', desc: 'Load GPIO14 IOMUX address into register a2' },
-        { addr: '0x4010002C', hex: '30 00 39 02', asm: '...a3, 0x30 | s32i.n a3, a2, 0', desc: 'Set GPIO14 as digital GPIO (Function 3 = 0x30)' },
-        { addr: '0x40100030', hex: '21 F5 FF 41', asm: 'l32r a2, ENABLE | l32r a4...', desc: 'Load GPIO_ENABLE address and bit 2+14 mask' },
-        { addr: '0x40100034', hex: 'F8 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Enable both GPIO2 and GPIO14 as OUTPUT pins' },
-        { addr: '0x40100038', hex: '21 F4 FF 41', asm: 'l32r a2, OUT_CLR | l32r a4...', desc: 'Load GPIO_OUT_W1TC address to pull GPIO2 LOW' },
-        { addr: '0x4010003C', hex: 'F6 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Turn ON onboard LED on GPIO2 (Active-Low)' },
-        { addr: '0x40100040', hex: '21 F3 FF 41', asm: 'l32r a2, OUT_SET | l32r a4...', desc: 'Load GPIO_OUT_W1TS address to pull GPIO14 HIGH' },
-        { addr: '0x40100044', hex: 'F6 FF 49 02', asm: '...0x4000 | s32i.n a4, a2, 0', desc: 'Turn ON onboard LED on GPIO14 (Active-High)' },
-        { addr: '0x40100048', hex: '21 F2 FF 49', asm: 'loop: l32r a2, WDT | s32i.n...', desc: 'Infinite loop start: load Watchdog Timer register into a2' },
-        { addr: '0x4010004C', hex: '02 06 FD FF', asm: '...a4, a2, 0 | j loop', desc: 'Feed Watchdog & jump back to loop forever (CPU never returns to boot!)' },
-        { addr: '0x40100050', hex: '00 00 00 00', asm: '.word 0x00000000 // DO NOT REMOVE!', desc: 'CRITICAL PADDING (84 bytes): Prevents CMD 0x07 timeout & keeps Xtensa prefetch pipeline safe' }
+        { addr: '0x40100000', hex: '38 08 00 60', asm: '.word 0x60000838', desc: 'GPIO2 IOMUX register (Little-Endian)' },
+        { addr: '0x40100004', hex: '0C 08 00 60', asm: '.word 0x6000080C', desc: 'GPIO14 IOMUX register (WeMos D1 R1)' },
+        { addr: '0x40100008', hex: '10 03 00 60', asm: '.word 0x60000310', desc: 'GPIO_ENABLE_W1TS register' },
+        { addr: '0x4010000C', hex: '08 03 00 60', asm: '.word 0x60000308', desc: 'GPIO_OUT_W1TC (0V = ON for GPIO2)' },
+        { addr: '0x40100010', hex: '04 03 00 60', asm: '.word 0x60000304', desc: 'GPIO_OUT_W1TS (3.3V = ON for GPIO14)' },
+        { addr: '0x40100014', hex: '14 09 00 60', asm: '.word 0x60000914', desc: 'WDT_FEED (Prevents hardware watchdog reset)' },
+        { addr: '0x40100018', hex: '04 40 00 00', asm: '.word 0x00004004', desc: 'Bitmask GPIO2 + GPIO14' },
+        { addr: '0x4010001C', hex: '00 40 00 00', asm: '.word 0x00004000', desc: 'Bitmask GPIO14' },
+        { addr: '0x40100020', hex: '21 F7 FF 32', asm: 'l32r a2, IOMUX2 | movi...', desc: 'Entry Point: Load GPIO2 IOMUX' },
+        { addr: '0x40100024', hex: '00 00 39 02', asm: '...a3, 0 | s32i.n a3, a2, 0', desc: 'Set GPIO2 as digital GPIO' },
+        { addr: '0x40100028', hex: '21 F6 FF 32', asm: 'l32r a2, IOMUX14 | movi...', desc: 'Load GPIO14 IOMUX' },
+        { addr: '0x4010002C', hex: '30 00 39 02', asm: '...a3, 0x30 | s32i.n a3, a2, 0', desc: 'Set GPIO14 as digital GPIO (Func 3)' },
+        { addr: '0x40100030', hex: '21 F5 FF 41', asm: 'l32r a2, ENABLE | l32r a4...', desc: 'Load ENABLE register & mask' },
+        { addr: '0x40100034', hex: 'F8 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Enable GPIO2 & GPIO14 outputs' },
+        { addr: '0x40100038', hex: '21 F4 FF 41', asm: 'l32r a2, CLR | l32r a4...', desc: 'Load OUT_CLEAR register' },
+        { addr: '0x4010003C', hex: 'F6 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Turn ON LED on GPIO2' },
+        { addr: '0x40100040', hex: '21 F3 FF 41', asm: 'l32r a2, SET | l32r a4...', desc: 'Load OUT_SET register' },
+        { addr: '0x40100044', hex: 'F6 FF 49 02', asm: '...0x4000 | s32i.n a4, a2, 0', desc: 'Turn ON LED on GPIO14' },
+        { addr: '0x40100048', hex: '21 F2 FF 49', asm: 'loop: l32r a2, WDT | s32i...', desc: 'Infinite loop: load Watchdog address' },
+        { addr: '0x4010004C', hex: '02 06 FD FF', asm: '...a4, a2, 0 | j loop', desc: 'Feed Watchdog & loop forever' },
+        { addr: '0x40100050', hex: '00 00 00 00', asm: '.word 0x00000000 // DO NOT REMOVE', desc: 'CRITICAL PADDING (84B): Avoids CMD 0x07 timeout' }
       ]
     },
-    blink: {
+    esp8266_blink: {
+      label: 'ESP8266 | IRAM: 0x40100000 | Entry: 0x40100020 [TESTED]',
+      iramBase: 0x40100000,
       entryPoint: 0x40100020,
       rows: [
-        { addr: '0x40100000', hex: '38 08 00 60', asm: '.word 0x60000838', desc: 'Data 1: GPIO2 IOMUX register' },
-        { addr: '0x40100004', hex: '0C 08 00 60', asm: '.word 0x6000080C', desc: 'Data 2: GPIO14 IOMUX register' },
-        { addr: '0x40100008', hex: '10 03 00 60', asm: '.word 0x60000310', desc: 'Data 3: GPIO_ENABLE_W1TS register' },
-        { addr: '0x4010000C', hex: '04 03 00 60', asm: '.word 0x60000304', desc: 'Data 4: GPIO_OUT_W1TS register (3.3V)' },
-        { addr: '0x40100010', hex: '08 03 00 60', asm: '.word 0x60000308', desc: 'Data 5: GPIO_OUT_W1TC register (0V)' },
-        { addr: '0x40100014', hex: '14 09 00 60', asm: '.word 0x60000914', desc: 'Data 6: WDT_FEED register (Resets Hardware Watchdog)' },
-        { addr: '0x40100018', hex: '04 40 00 00', asm: '.word 0x00004004', desc: 'Data 7: Bitmask for bit 2 + bit 14 (0x4004)' },
-        { addr: '0x4010001C', hex: '00 00 28 00', asm: '.word 0x00280000', desc: 'Data 8: Delay counter (~2.6M cycles ≈ 0.5s blink)' },
-        { addr: '0x40100020', hex: '21 F8 FF 32', asm: 'l32r a2, IOMUX2 | movi...', desc: 'Entry Point: Configure GPIO2' },
-        { addr: '0x40100024', hex: '00 00 39 02', asm: '...a3, 0 | s32i.n a3, a2, 0', desc: 'Set GPIO2 to digital GPIO mode' },
-        { addr: '0x40100028', hex: '21 F7 FF 32', asm: 'l32r a2, IOMUX14 | movi...', desc: 'Configure GPIO14' },
-        { addr: '0x4010002C', hex: '30 00 39 02', asm: '...a3, 0x30 | s32i.n a3, a2, 0', desc: 'Set GPIO14 to digital GPIO mode (Function 3)' },
-        { addr: '0x40100030', hex: '21 F6 FF 41', asm: 'l32r a2, ENABLE | l32r a4...', desc: 'Load ENABLE register and bitmask' },
-        { addr: '0x40100034', hex: 'F9 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Enable GPIO2 and GPIO14 as OUTPUT' },
-        { addr: '0x40100038', hex: '21 F5 FF 49', asm: 'loop: l32r a2, SET | s32i a4', desc: 'Drive pins HIGH (State 1)' },
-        { addr: '0x4010003C', hex: '02 21 F6 FF', asm: 'l32r a2, WDT_FEED', desc: 'Load Watchdog Timer feed address' },
-        { addr: '0x40100040', hex: '51 F6 FF 59', asm: 'l32r a5, DELAY | s32i a5, WDT', desc: 'Feed Watchdog & load delay counter into a5' },
-        { addr: '0x40100044', hex: '02 52 F0 FF', asm: 'd1: addi.n a5, a5, -1', desc: 'Decrement delay counter by 1' },
-        { addr: '0x40100048', hex: '56 15 FF 21', asm: 'bnez a5, d1 | l32r a2, CLR', desc: 'If a5 != 0 repeat d1, else load OUT_CLEAR' },
-        { addr: '0x4010004C', hex: 'F2 FF 49 02', asm: 's32i.n a4, a2, 0', desc: 'Drive pins LOW (State 2 - toggles LED!)' },
-        { addr: '0x40100050', hex: '21 F1 FF 51', asm: 'l32r a2, WDT | l32r a5, DELAY', desc: 'Reload Watchdog & delay counter' },
-        { addr: '0x40100054', hex: 'F2 FF 59 02', asm: 's32i.n a5, a2, 0', desc: 'Feed Watchdog again to prevent reset' },
-        { addr: '0x40100058', hex: '52 F0 FF 56', asm: 'd2: addi.n a5, a5, -1 | bnez...', desc: 'Second delay loop (~0.5s)' },
-        { addr: '0x4010005C', hex: '15 FF 06 F6', asm: '...a5, d2 | j loop (bytes 1-2)', desc: 'Jump back to loop forever (CPU never returns to boot!)' },
-        { addr: '0x40100060', hex: 'FF 00 00 00', asm: '...(byte 3 of j loop) + padding', desc: '3rd byte (0xFF) of 24-bit jump instruction + 3 zero padding bytes (100 bytes total)' }
+        { addr: '0x40100000', hex: '38 08 00 60', asm: '.word 0x60000838', desc: 'GPIO2 IOMUX' },
+        { addr: '0x40100004', hex: '0C 08 00 60', asm: '.word 0x6000080C', desc: 'GPIO14 IOMUX' },
+        { addr: '0x40100008', hex: '10 03 00 60', asm: '.word 0x60000310', desc: 'GPIO_ENABLE_W1TS' },
+        { addr: '0x4010000C', hex: '04 03 00 60', asm: '.word 0x60000304', desc: 'GPIO_OUT_W1TS (3.3V)' },
+        { addr: '0x40100010', hex: '08 03 00 60', asm: '.word 0x60000308', desc: 'GPIO_OUT_W1TC (0V)' },
+        { addr: '0x40100014', hex: '14 09 00 60', asm: '.word 0x60000914', desc: 'WDT_FEED register' },
+        { addr: '0x40100018', hex: '04 40 00 00', asm: '.word 0x00004004', desc: 'Bitmask GPIO2 + GPIO14' },
+        { addr: '0x4010001C', hex: '00 00 28 00', asm: '.word 0x00280000', desc: 'Delay loop counter (~0.5s)' },
+        { addr: '0x40100020', hex: '21 F8 FF 32', asm: 'l32r a2, IOMUX2 | movi...', desc: 'Entry Point: Config GPIO2' },
+        { addr: '0x40100024', hex: '00 00 39 02', asm: '...a3, 0 | s32i.n a3, a2, 0', desc: 'GPIO2 digital mode' },
+        { addr: '0x40100028', hex: '21 F7 FF 32', asm: 'l32r a2, IOMUX14 | movi...', desc: 'Config GPIO14' },
+        { addr: '0x4010002C', hex: '30 00 39 02', asm: '...a3, 0x30 | s32i.n a3, a2, 0', desc: 'GPIO14 digital mode' },
+        { addr: '0x40100030', hex: '21 F6 FF 41', asm: 'l32r a2, ENABLE | l32r a4...', desc: 'Load ENABLE & mask' },
+        { addr: '0x40100034', hex: 'F9 FF 49 02', asm: '...0x4004 | s32i.n a4, a2, 0', desc: 'Enable outputs' },
+        { addr: '0x40100038', hex: '21 F5 FF 49', asm: 'loop: l32r a2, SET | s32i a4', desc: 'Drive pins HIGH' },
+        { addr: '0x4010003C', hex: '02 21 F6 FF', asm: 'l32r a2, WDT_FEED', desc: 'Load WDT address' },
+        { addr: '0x40100040', hex: '51 F6 FF 59', asm: 'l32r a5, DELAY | s32i a5, WDT', desc: 'Feed WDT & load delay' },
+        { addr: '0x40100044', hex: '02 52 F0 FF', asm: 'd1: addi.n a5, a5, -1', desc: 'Decrement delay' },
+        { addr: '0x40100048', hex: '56 15 FF 21', asm: 'bnez a5, d1 | l32r a2, CLR', desc: 'Wait loop 1 + load CLR' },
+        { addr: '0x4010004C', hex: 'F2 FF 49 02', asm: 's32i.n a4, a2, 0', desc: 'Drive pins LOW' },
+        { addr: '0x40100050', hex: '21 F1 FF 51', asm: 'l32r a2, WDT | l32r a5, DELAY', desc: 'Reload WDT & delay' },
+        { addr: '0x40100054', hex: 'F2 FF 59 02', asm: 's32i.n a5, a2, 0', desc: 'Feed WDT again' },
+        { addr: '0x40100058', hex: '52 F0 FF 56', asm: 'd2: addi.n a5, a5, -1 | bnez...', desc: 'Wait loop 2' },
+        { addr: '0x4010005C', hex: '15 FF 06 F6', asm: '...a5, d2 | j loop (bytes 1-2)', desc: 'Jump to loop' },
+        { addr: '0x40100060', hex: 'FF 00 00 00', asm: '...(byte 3 of j) + padding', desc: '3rd byte of j + zero padding (100B)' }
+      ]
+    },
+    esp32_on: {
+      label: 'ESP32 Classic | IRAM: 0x40080000 | Entry: 0x40080010 [UNTESTED]',
+      iramBase: 0x40080000,
+      entryPoint: 0x40080010,
+      rows: [
+        { addr: '0x40080000', hex: '20 40 F4 3F', asm: '.word 0x3FF44020', desc: 'ESP32 GPIO_ENABLE_W1TS_REG (Little-Endian)' },
+        { addr: '0x40080004', hex: '08 40 F4 3F', asm: '.word 0x3FF44008', desc: 'ESP32 GPIO_OUT_W1TS_REG (Drive HIGH = 3.3V)' },
+        { addr: '0x40080008', hex: '04 00 00 00', asm: '.word 0x00000004', desc: 'Bitmask for GPIO2 (1 << 2 = 4)' },
+        { addr: '0x4008000C', hex: '00 00 00 00', asm: '.word 0x00000000', desc: 'Alignment word' },
+        { addr: '0x40080010', hex: '21 FC FF 31', asm: 'l32r a2, ENABLE | l32r a3...', desc: 'Entry Point: Load GPIO_ENABLE & GPIO2 mask' },
+        { addr: '0x40080014', hex: 'FD FF 39 02', asm: '...0x04 | s32i.n a3, a2, 0', desc: 'Set GPIO2 as OUTPUT pin' },
+        { addr: '0x40080018', hex: '21 FB FF 39', asm: 'l32r a2, OUT_SET | s32i.n...', desc: 'Load GPIO_OUT_W1TS & write bit 2' },
+        { addr: '0x4008001C', hex: '02 06 FF FF', asm: '...a3, a2, 0 | j loop', desc: 'Turn ON GPIO2 LED & enter infinite loop' },
+        { addr: '0x40080020', hex: '00 00 00 00', asm: '.word 0x00000000', desc: 'Trailing alignment padding (36 bytes total)' }
+      ]
+    },
+    esp32_blink: {
+      label: 'ESP32 Classic | IRAM: 0x40080000 | Entry: 0x40080014 [UNTESTED]',
+      iramBase: 0x40080000,
+      entryPoint: 0x40080014,
+      rows: [
+        { addr: '0x40080000', hex: '20 40 F4 3F', asm: '.word 0x3FF44020', desc: 'ESP32 GPIO_ENABLE_W1TS_REG' },
+        { addr: '0x40080004', hex: '08 40 F4 3F', asm: '.word 0x3FF44008', desc: 'ESP32 GPIO_OUT_W1TS_REG (ON)' },
+        { addr: '0x40080008', hex: '0C 40 F4 3F', asm: '.word 0x3FF4400C', desc: 'ESP32 GPIO_OUT_W1TC_REG (OFF)' },
+        { addr: '0x4008000C', hex: '04 00 00 00', asm: '.word 0x00000004', desc: 'Bitmask GPIO2' },
+        { addr: '0x40080010', hex: '00 00 40 00', asm: '.word 0x00400000', desc: 'Delay counter (~4.1M cycles)' },
+        { addr: '0x40080014', hex: '21 FB FF 31', asm: 'l32r a2, ENABLE | l32r a3...', desc: 'Entry Point: Load ENABLE & GPIO2 mask' },
+        { addr: '0x40080018', hex: 'FD FF 39 02', asm: '...0x04 | s32i.n a3, a2, 0', desc: 'Enable GPIO2 output' },
+        { addr: '0x4008001C', hex: '21 FA FF 39', asm: 'loop: l32r a2, SET | s32i...', desc: 'Turn ON GPIO2 LED' },
+        { addr: '0x40080020', hex: '02 41 FC FF', asm: '...a3, a2, 0 | l32r a4, DLY', desc: 'Load delay counter into a4' },
+        { addr: '0x40080024', hex: '42 F0 FF 46', asm: 'd1: addi.n a4, a4, -1 | bnez...', desc: 'Decrement & wait loop 1' },
+        { addr: '0x40080028', hex: '15 FF 21 F8', asm: '...a4, d1 | l32r a2, CLR', desc: 'Load GPIO_OUT_W1TC register' },
+        { addr: '0x4008002C', hex: 'FF 39 02 41', asm: 's32i.n a3, a2, 0 | l32r a4...', desc: 'Turn OFF GPIO2 LED & reload delay' },
+        { addr: '0x40080030', hex: 'F9 FF 42 F0', asm: '...DLY | d2: addi.n a4, -1', desc: 'Decrement delay counter 2' },
+        { addr: '0x40080034', hex: 'FF 46 15 FF', asm: 'bnez a4, d2 (Wait loop 2)', desc: 'Wait loop 2' },
+        { addr: '0x40080038', hex: '06 F8 FF 00', asm: 'j loop | nop', desc: 'Repeat blink loop forever (60 bytes total)' }
+      ]
+    },
+    esp32c3_on: {
+      label: 'ESP32-C3 (RISC-V) | IRAM: 0x40380000 | Entry: 0x40380000 [UNTESTED]',
+      iramBase: 0x40380000,
+      entryPoint: 0x40380000,
+      rows: [
+        { addr: '0x40380000', hex: 'B7 42 00 60', asm: 'lui t0, 0x60004', desc: 'RISC-V: Load upper base of ESP32-C3 GPIO registers' },
+        { addr: '0x40380004', hex: '13 03 00 10', asm: 'addi t1, zero, 0x100', desc: 'RISC-V: Load bitmask 1 << 8 (GPIO8 onboard LED)' },
+        { addr: '0x40380008', hex: '23 A2 62 02', asm: 'sw t1, 0x24(t0)', desc: 'RISC-V: Write to GPIO_ENABLE_W1TS (0x60004024)' },
+        { addr: '0x4038000C', hex: '23 A6 62 00', asm: 'sw t1, 0x0C(t0)', desc: 'RISC-V: Write to GPIO_OUT_W1TC (0x6000400C -> Active-Low ON)' },
+        { addr: '0x40380010', hex: '6F 00 00 00', asm: 'j 0x40380010', desc: 'RISC-V: Infinite jump loop (20 bytes pure RISC-V!)' }
+      ]
+    },
+    esp32s3_on: {
+      label: 'ESP32-S3 (LX7) | IRAM: 0x40378000 | Entry: 0x40378010 [UNTESTED]',
+      iramBase: 0x40378000,
+      entryPoint: 0x40378010,
+      rows: [
+        { addr: '0x40378000', hex: '24 40 00 60', asm: '.word 0x60004024', desc: 'ESP32-S3 GPIO_ENABLE_W1TS_REG' },
+        { addr: '0x40378004', hex: '08 40 00 60', asm: '.word 0x60004008', desc: 'ESP32-S3 GPIO_OUT_W1TS_REG' },
+        { addr: '0x40378008', hex: '04 00 00 00', asm: '.word 0x00000004', desc: 'Bitmask GPIO2' },
+        { addr: '0x4037800C', hex: '00 00 00 00', asm: '.word 0x00000000', desc: 'Alignment word' },
+        { addr: '0x40378010', hex: '21 FC FF 31', asm: 'l32r a2, ENABLE | l32r a3...', desc: 'Entry Point: Load ENABLE & GPIO2 mask' },
+        { addr: '0x40378014', hex: 'FD FF 39 02', asm: '...0x04 | s32i.n a3, a2, 0', desc: 'Set GPIO2 as OUTPUT' },
+        { addr: '0x40378018', hex: '21 FB FF 39', asm: 'l32r a2, OUT_SET | s32i.n...', desc: 'Load OUT_SET & write bit 2' },
+        { addr: '0x4037801C', hex: '02 06 FF FF', asm: '...a3, a2, 0 | j loop', desc: 'Turn ON GPIO2 LED & loop forever' },
+        { addr: '0x40378020', hex: '00 00 00 00', asm: '.word 0x00000000', desc: 'Trailing alignment padding (36 bytes total)' }
       ]
     }
   };
 
-  let currentAsmEntryPoint = ASM_EXAMPLES.ledon.entryPoint;
+  let currentIramBase   = MULTI_ASM_PRESETS.esp8266_on.iramBase;
+  let currentEntryPoint = MULTI_ASM_PRESETS.esp8266_on.entryPoint;
 
-  function renderAsmTable(exampleKey) {
-    const ex = ASM_EXAMPLES[exampleKey];
-    currentAsmEntryPoint = ex.entryPoint;
+  window.selectAsmPreset = function(key) {
+    const preset = MULTI_ASM_PRESETS[key];
+    if (!preset) return;
+    currentIramBase   = preset.iramBase;
+    currentEntryPoint = preset.entryPoint;
+    asmTargetBadge.textContent = 'Target: ' + preset.label;
     asmTableBody.innerHTML = '';
 
-    ex.rows.forEach((row) => {
+    preset.rows.forEach((row) => {
       const tr = document.createElement('tr');
       tr.style.borderBottom = '1px solid var(--border)';
       tr.innerHTML = `
@@ -511,20 +597,14 @@
       `;
       asmTableBody.appendChild(tr);
     });
-  }
 
-  // Load LED ON by default
-  renderAsmTable('ledon');
+    if (typeof log === 'function') {
+      log('Loaded preset: ' + preset.label, 'info');
+    }
+  };
 
-  btnLoadLedOn.addEventListener('click', () => {
-    renderAsmTable('ledon');
-    log('Loaded example: LED ON Forever + Watchdog (84 bytes, Entry Point 0x40100020)', 'info');
-  });
-
-  btnLoadBlink.addEventListener('click', () => {
-    renderAsmTable('blink');
-    log('Loaded example: LED BLINK + Watchdog (100 bytes, Entry Point 0x40100020)', 'info');
-  });
+  // Load default tested preset on startup
+  selectAsmPreset('esp8266_on');
 
   function packU32Array(arr) {
     const buf = new ArrayBuffer(arr.length * 4);
@@ -533,10 +613,9 @@
     return new Uint8Array(buf);
   }
 
-  // Read all 4-byte rows from the table, reboot into bootloader, and upload to IRAM
   btnRunRam.addEventListener('click', async () => {
     if (!esp || !esp.connected) {
-      log('Connect to ESP8266 first!', 'error');
+      log('Connect to a board first!', 'error');
       return;
     }
 
@@ -546,7 +625,7 @@
     for (const inp of inputs) {
       const parts = inp.value.trim().split(/\s+/);
       if (parts.length !== 4) {
-        log(`Format error in row "${inp.value}": each row must contain exactly 4 hex bytes!`, 'error');
+        log(`Format error in row "${inp.value}": each row must have 4 hex bytes!`, 'error');
         return;
       }
       for (const p of parts) {
@@ -560,17 +639,15 @@
     }
 
     const ASM_RAM = new Uint8Array(byteList);
-    const IRAM_BASE = 0x40100000;
     btnRunRam.disabled = true;
 
     try {
-      // Because our Assembly code stays in an infinite loop, the CPU is no longer
-      // inside the ROM bootloader. Toggle DTR/RTS to re-enter Bootloader Mode first!
+      // Re-enter ROM bootloader via DTR/RTS in case a previous infinite loop was running
       await esp.enterBootloader();
       await esp.sync();
 
-      log(`Sending ${ASM_RAM.length} bytes to IRAM (0x40100000)...`, 'info');
-      await esp._sendCommand(CMD_MEM_BEGIN, packU32Array([ASM_RAM.length, 1, ASM_RAM.length, IRAM_BASE]));
+      log(`Sending ${ASM_RAM.length} bytes to IRAM (0x${currentIramBase.toString(16).toUpperCase()})...`, 'info');
+      await esp._sendCommand(CMD_MEM_BEGIN, packU32Array([ASM_RAM.length, 1, ASM_RAM.length, currentIramBase]));
 
       const dataHeader = packU32Array([ASM_RAM.length, 0, 0, 0]);
       const payload = new Uint8Array(dataHeader.length + ASM_RAM.length);
@@ -578,9 +655,9 @@
       payload.set(ASM_RAM, dataHeader.length);
 
       await esp._sendCommand(CMD_MEM_DATA, payload, 3000, esp._checksum(ASM_RAM));
-      await esp._sendCommand(CMD_MEM_END, packU32Array([0, currentAsmEntryPoint]));
+      await esp._sendCommand(CMD_MEM_END, packU32Array([0, currentEntryPoint]));
 
-      log(`⚡ Executed! CPU jumped to 0x${currentAsmEntryPoint.toString(16).toUpperCase()} (running infinite loop)`, 'success');
+      log(`⚡ Executed! CPU jumped to 0x${currentEntryPoint.toString(16).toUpperCase()}`, 'success');
     } catch (err) {
       log('RAM execution error: ' + err.message, 'error');
     } finally {
@@ -588,9 +665,6 @@
     }
   });
 </script>
-
-
-
 
 </body>
 </html>
