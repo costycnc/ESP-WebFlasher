@@ -502,7 +502,7 @@
         { addr: '0x40100058', hex: 'EF FF 69 02', asm: '...WDT | s32i.n a6, a2, 0', desc: 'Feed Watchdog again with 0x73!' },
         { addr: '0x4010005C', hex: '51 F0 FF 52', asm: 'l32r a5, DELAY | addi.n...', desc: 'Reload delay counter into a5' },
         { addr: '0x40100060', hex: 'F0 FF 56 15', asm: 'd2: ...a5, -1 | bnez a5, d2', desc: 'Decrement & wait loop 2' },
-        { addr: '0x40100064', hex: 'FF 06 F5 FF', asm: 'j loop (jump back to 0x4010003C)', desc: 'Jump back to loop forever!' },
+        { addr: '0x40100064', hex: 'FF 06 F4 FF', asm: 'j loop (0x06 + offset -44 -> 0x4010003C)', desc: 'Jump back to loop forever!' },
         { addr: '0x40100068', hex: '00 00 00 00', asm: '.word 0x00000000 // DO NOT REMOVE', desc: 'CRITICAL PADDING (108 bytes): Prevents CMD 0x07 timeout' }
       ]
     },
