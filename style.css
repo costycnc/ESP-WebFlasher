@@ -1,3 +1,32 @@
+/* ─── Tema Chiaro (attivo di default tramite data-theme="light") ─── */
+[data-theme="light"] {
+  --bg: #f4f6f9;
+  --bg2: #ffffff;
+  --bg3: #eef1f5;
+  --border: #d8dee6;
+  --border2: #b8c2d0;
+  --accent: #ea580c;
+  --accent2: #f97316;
+  --accent-dim: rgba(234, 88, 12, 0.1);
+  --green: #059669;
+  --green-dim: rgba(5, 150, 105, 0.1);
+  --red: #dc2626;
+  --red-dim: rgba(220, 38, 38, 0.1);
+  --blue: #2563eb;
+  --text: #111827;
+  --text2: #4b5563;
+  --text3: #6b7280;
+}
+
+[data-theme="light"] .board-card:hover {
+  background: #e2e8f0;
+}
+
+[data-theme="light"] .btn-flash {
+  color: #ffffff;
+}
+
+
 /* ─── Reset & Base ─────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
