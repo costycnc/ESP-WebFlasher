@@ -65,7 +65,7 @@
               "@type": "Person",
               "name": "Tasnimul Hasan Taohid"
             },
-            "codeRepository": "https://github*com/Tasnimul-Hasan-Taohid/ESP-WebFlasher"
+            "codeRepository": "https://github.com/Tasnimul-Hasan-Taohid/ESP-WebFlasher"
           },
           {
             "@type": "TechArticle",
@@ -377,9 +377,9 @@
     <div style="background: var(--bg3); padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
       <strong style="color: var(--green); font-size: 0.82rem;">ESP8266 / WeMos D1 (Xtensa LX106) [TESTED]</strong>
       <div style="display: flex; gap: 6px; margin-top: 6px;">
-        <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_on')" style="padding: 6px 10px; font-size: 0.8rem;">LED ON</button>
-        <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_blink')" style="padding: 6px 10px; font-size: 0.8rem;">LED BLINK</button>
-        <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_uart_test')" style="padding: 6px 10px; font-size: 0.8rem;">
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_d3_on')">LED ON (Pin D3)</button>
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_d3_blink')">LED BLINK (Pin D3)</button>
+      <button type="button" class="btn btn-connect" onclick="selectAsmPreset('esp8266_uart_test')" style="padding: 6px 10px; font-size: 0.8rem;">
   SERIAL TEST ("A")
 </button>
       </div>
@@ -583,8 +583,8 @@
     }
   };
 
-  let currentIramBase   = MULTI_ASM_PRESETS.esp8266_on.iramBase;
-  let currentEntryPoint = MULTI_ASM_PRESETS.esp8266_on.entryPoint;
+let currentIramBase   = MULTI_ASM_PRESETS.esp8266_d3_on.iramBase;
+let currentEntryPoint = MULTI_ASM_PRESETS.esp8266_d3_on.entryPoint;
 
   // Recalculate addresses and byte counts automatically whenever rows change
   function updateTableAddresses() {
@@ -633,7 +633,7 @@
   };
 
   // Load default tested preset on startup
-  selectAsmPreset('esp8266_on');
+selectAsmPreset('esp8266_d3_on');
 
   function packU32Array(arr) {
     const buf = new ArrayBuffer(arr.length * 4);
