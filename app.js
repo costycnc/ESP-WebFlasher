@@ -559,8 +559,9 @@ themeToggle.addEventListener('change', () => {
       0x41, 0xF6, 0xFF,       // l32r a4, 0x4000
       0x49, 0x02,             // s32i.n a4, a2, 0
       0x06, 0xFF, 0xFF,       // j loop
-      0x00, 0x00              // padding allineamento 4 byte (totale 76 byte)
+      0x00, 0x00, 0x00, 0x00, 0x00 // padding per arrivare a 76 byte (multiplo di 4!)
     ]);
+
 
     const IRAM_BASE = 0x40100000;
     const ENTRY_POINT = 0x4010001C;
