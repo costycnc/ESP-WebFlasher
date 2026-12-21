@@ -497,3 +497,138 @@ themeToggle.addEventListener('change', () => {
   }
 });
 
+// ─── MODALITÀ DIDATTICA RAM (0x40100000) - CostyCNC Fork ───────────────────
+(function initRamAsmMode() {
+  // Crea automaticamente il pulsante accanto a "Reset Device" nell'interfaccia
+  const actionArea = document.querySelector('.action-area');
+  if (!actionArea) return;
+
+  const ramBtn = document.createElement('button');
+  ramBtn.id = 'btnRunRam';
+  ramBtn.className = 'btn btn-connect';
+  ramBtn.style.background = '#2563eb';
+  ramBtn.innerHTML = '⚡ Run LED ASM (RAM 0x40100000)';
+  ramBtn.disabled = true;
+  actionArea.appendChild(ramBtn);
+
+  // Abilita/disabilita il pulsante RAM insieme al pulsante Flash Firmware
+  const flashBtn = document.getElementById('flashBtn') || document.querySelector('.btn-flash');
+  if (flashBtn) {
+    const observer = new MutationObserver(() => {
+      ramBtn.disabled = flashBtn.disabled;
+    });
+    observer.observe(flashBtn, { attributes: true, attributeFilter: ['disabled'] });
+  }
+
+  // Helper SLIP e Pacchetti ROM ESP8266
+  function slipEncode(bytes) {
+    const out = [0xC0];
+    for (const b of bytes) {
+      if (b === 0xC0) out.push(0xDB, 0xDC);
+      else if (b === 0xDB) out.push(0xDB, 0xDD);
+      else out.push(b);
+    }
+    out.push(0xC0);
+    return new Uint8Array(out);
+  }
+
+  function makePacket(cmd, payload = new Uint8Array(0), checksum = 0) {
+    const buf = new ArrayBuffer(8 + payload.length);
+    const view = new DataView(buf);
+    view.setUint8(0, 0x00); // Request
+    view.setUint8(1, cmd);  // Command ID
+    view.setUint16(2, payload.length, true);
+    view.setUint32(4, checksum, true);
+    new Uint8Array(buf, 8).set(payload);
+    return slipEncode(new Uint8Array(buf));
+  }
+
+  function calcChecksum(data) {
+    let cs = 0xEF;
+    for (const b of data) cs ^= b;
+    return cs >>> 0;
+  }
+
+  function u32Array(arr) {
+    const buf = new ArrayBuffer(arr.length * 4);
+    const view = new DataView(buf);
+    arr.forEach((v, i) => view.setUint32(i * 4, v, true));
+    return new Uint8Array(buf);
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // Click sul pulsante RAM
+  ramBtn.addEventListener('click', async () => {
+    // Recupera la porta seriale attiva dall'istanza globale di ESP-WebFlasher
+    const activePort = window.port || (typeof port !== 'undefined' ? port : null) || (window.esptool && window.esptool.port);
+    if (!activePort || !activePort.writable) {
+      alert('Collega prima la scheda con "Connect Serial Port"!');
+      return;
+    }
+
+    // 36 byte puri: accende sia GPIO2 (Active-Low) che GPIO14 (Active-High WeMos D1 R1)
+    const ASM_RAM = new Uint8Array([
+      0x38, 0x08, 0x00, 0x60, // 0x40100000: IOMUX GPIO2
+      0x0C, 0x08, 0x00, 0x60, // 0x40100004: IOMUX GPIO14
+      0x10, 0x03, 0x00, 0x60, // 0x40100008: GPIO_ENABLE_W1TS
+      0x08, 0x03, 0x00, 0x60, // 0x4010000C: GPIO_OUT_W1TC (GPIO2 -> 0V = ON)
+      0x04, 0x03, 0x00, 0x60, // 0x40100010: GPIO_OUT_W1TS (GPIO14 -> 3.3V = ON)
+      0x04, 0x40, 0x00, 0x00, // 0x40100014: Maschera bit 2 + bit 14 (0x4004)
+      0x00, 0x40, 0x00, 0x00, // 0x40100018: Maschera bit 14 (0x4000)
+
+      // Codice macchina Xtensa (Entry Point = 0x4010001C)
+      0x21, 0xF8, 0xFF,       // l32r a2, IOMUX_GPIO2
+      0x32, 0x00, 0x00,       // movi a3, 0
+      0x39, 0x02,             // s32i.n a3, a2, 0
+      0x21, 0xF7, 0xFF,       // l32r a2, IOMUX_GPIO14
+      0x32, 0x30, 0x00,       // movi a3, 0x30 (Funzione 3 GPIO)
+      0x39, 0x02,             // s32i.n a3, a2, 0
+      0x21, 0xF6, 0xFF,       // l32r a2, GPIO_ENABLE_W1TS
+      0x41, 0xF8, 0xFF,       // l32r a4, 0x4004
+      0x49, 0x02,             // s32i.n a4, a2, 0
+      0x21, 0xF5, 0xFF,       // l32r a2, GPIO_OUT_W1TC (Accende GPIO2)
+      0x41, 0xF6, 0xFF,       // l32r a4, 0x4004
+      0x49, 0x02,             // s32i.n a4, a2, 0
+      0x21, 0xF4, 0xFF,       // l32r a2, GPIO_OUT_W1TS (Accende GPIO14)
+      0x41, 0xF6, 0xFF,       // l32r a4, 0x4000
+      0x49, 0x02,             // s32i.n a4, a2, 0
+      0x06, 0xFF, 0xFF,       // j loop
+      0x00, 0x00              // padding allineamento 4 byte (totale 76 byte)
+    ]);
+
+    const IRAM_BASE = 0x40100000;
+    const ENTRY_POINT = 0x4010001C;
+    const writer = activePort.writable.getWriter();
+
+    try {
+      // 1. MEM_BEGIN (0x05)
+      await writer.write(makePacket(0x05, u32Array([ASM_RAM.length, 1, ASM_RAM.length, IRAM_BASE])));
+      await sleep(50);
+
+      // 2. MEM_DATA (0x07)
+      const dataHeader = u32Array([ASM_RAM.length, 0, 0, 0]);
+      const payload = new Uint8Array(dataHeader.length + ASM_RAM.length);
+      payload.set(dataHeader, 0);
+      payload.set(ASM_RAM, dataHeader.length);
+      await writer.write(makePacket(0x07, payload, calcChecksum(ASM_RAM)));
+      await sleep(50);
+
+      // 3. MEM_END (0x06) -> Flag 0 = esegui subito da ENTRY_POINT!
+      await writer.write(makePacket(0x06, u32Array([0, ENTRY_POINT])));
+
+      if (typeof log === 'function') {
+        log('⚡ Codice Assembly inviato in RAM (0x40100000) ed eseguito!', 'success');
+      } else {
+        alert('Codice Assembly inviato in RAM ed eseguito!');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Errore invio RAM: ' + err.message);
+    } finally {
+      writer.releaseLock();
+    }
+  });
+})();
+
+
