@@ -499,7 +499,6 @@ themeToggle.addEventListener('change', () => {
 
 // ─── MODALITÀ DIDATTICA RAM (0x40100000) - CostyCNC Fork ───────────────────
 (function initRamAsmMode() {
-  // Crea automaticamente il pulsante accanto a "Reset Device" nell'interfaccia
   const actionArea = document.querySelector('.action-area');
   if (!actionArea) return;
 
@@ -511,16 +510,16 @@ themeToggle.addEventListener('change', () => {
   ramBtn.disabled = true;
   actionArea.appendChild(ramBtn);
 
-  // Abilita/disabilita il pulsante RAM insieme al pulsante Flash Firmware
-  const flashBtn = document.getElementById('flashBtn') || document.querySelector('.btn-flash');
-  if (flashBtn) {
+  // Si attiva subito appena la scheda è connessa (osservando il pulsante Erase Only)
+  const eraseBtn = document.querySelector('.btn-erase');
+  if (eraseBtn) {
+    ramBtn.disabled = eraseBtn.disabled;
     const observer = new MutationObserver(() => {
-      ramBtn.disabled = flashBtn.disabled;
+      ramBtn.disabled = eraseBtn.disabled;
     });
-    observer.observe(flashBtn, { attributes: true, attributeFilter: ['disabled'] });
+    observer.observe(eraseBtn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // Helper SLIP e Pacchetti ROM ESP8266
   function slipEncode(bytes) {
     const out = [0xC0];
     for (const b of bytes) {
@@ -535,8 +534,8 @@ themeToggle.addEventListener('change', () => {
   function makePacket(cmd, payload = new Uint8Array(0), checksum = 0) {
     const buf = new ArrayBuffer(8 + payload.length);
     const view = new DataView(buf);
-    view.setUint8(0, 0x00); // Request
-    view.setUint8(1, cmd);  // Command ID
+    view.setUint8(0, 0x00);
+    view.setUint8(1, cmd);
     view.setUint16(2, payload.length, true);
     view.setUint32(4, checksum, true);
     new Uint8Array(buf, 8).set(payload);
@@ -558,16 +557,20 @@ themeToggle.addEventListener('change', () => {
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  // Click sul pulsante RAM
   ramBtn.addEventListener('click', async () => {
-    // Recupera la porta seriale attiva dall'istanza globale di ESP-WebFlasher
-    const activePort = window.port || (typeof port !== 'undefined' ? port : null) || (window.esptool && window.esptool.port);
+    // Trova la porta seriale aperta anche se incapsulata in moduli/classi
+    let activePort = window.port || (typeof port !== 'undefined' ? port : null);
+    if (!activePort && navigator.serial) {
+      const ports = await navigator.serial.getPorts();
+      activePort = ports.find(p => p.writable);
+    }
+
     if (!activePort || !activePort.writable) {
       alert('Collega prima la scheda con "Connect Serial Port"!');
       return;
     }
 
-    // 36 byte puri: accende sia GPIO2 (Active-Low) che GPIO14 (Active-High WeMos D1 R1)
+    // 76 byte puri: accende sia GPIO2 (Active-Low) che GPIO14 (Active-High WeMos D1 R1)
     const ASM_RAM = new Uint8Array([
       0x38, 0x08, 0x00, 0x60, // 0x40100000: IOMUX GPIO2
       0x0C, 0x08, 0x00, 0x60, // 0x40100004: IOMUX GPIO14
@@ -630,5 +633,6 @@ themeToggle.addEventListener('change', () => {
     }
   });
 })();
+
 
 
