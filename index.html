@@ -437,6 +437,19 @@
   }
 
   const MULTI_ASM_PRESETS = {
+        esp8266_uart_test: {
+      label: 'ESP8266 Serial TX Test (Prints "A") | Entry: 0x40100004',
+      iramBase: 0x40100000,
+      entryPoint: 0x40100004,
+      rows: [
+        { hex: '00 00 00 60', asm: '.word 0x60000000', desc: 'UART0_FIFO hardware register (Serial TX)' },
+        { hex: '21 FF FF',    asm: 'l32r a2, [0x40100000]', desc: 'Entry Point: Load UART0_FIFO address' },
+        { hex: '32 41 00',    asm: 'movi a3, 0x41', desc: 'Load ASCII character "A" (0x41)' },
+        { hex: '39 02',       asm: 's32i.n a3, a2, 0', desc: 'Send "A" directly to PC over USB!' },
+        { hex: '06 FF FF',    asm: 'j 0x4010000C', desc: 'Halt in infinite loop' },
+        { hex: '00 00 00 00', asm: '.word 0x00000000', desc: 'Trailing alignment padding (20 bytes total)' }
+      ]
+    },
      esp8266_on: {
       label: 'ESP8266 (Single GPIO2 - Compact) | IRAM: 0x40100000 | Entry: 0x40100010 [TESTED]',
       iramBase: 0x40100000,
